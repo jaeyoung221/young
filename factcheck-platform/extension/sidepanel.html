@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FactChecker AI - 사이드 패널</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="logo">
+      <i class="fa-solid fa-shield-halved logo-icon"></i>
+      <span>FactChecker<mark class="accent">AI</mark></span>
+    </div>
+    <button class="btn-config" id="btn-config" aria-label="설정 열기">
+      <i class="fa-solid fa-gear"></i>
+    </button>
+  </header>
+
+  <!-- Configuration Drawer (Overlay) -->
+  <div class="config-overlay" id="config-overlay"></div>
+  <aside class="config-drawer" id="config-drawer">
+    <div class="drawer-header">
+      <h3><i class="fa-solid fa-gears"></i> 연동 환경 설정</h3>
+      <button class="btn-close" id="btn-config-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="drawer-body">
+      <p class="config-desc">로컬 개발 및 테스트를 위해 Supabase 정보와 Gemini API Key를 커스텀 설정할 수 있습니다.</p>
+      
+      <div class="form-group">
+        <label for="input-supabase-url">Supabase URL</label>
+        <input type="text" id="input-supabase-url" placeholder="https://your-project.supabase.co">
+      </div>
+      <div class="form-group">
+        <label for="input-supabase-key">Supabase Anon Key</label>
+        <input type="password" id="input-supabase-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
+      </div>
+      <div class="form-group">
+        <label for="input-gemini-key">Gemini API Key</label>
+        <input type="password" id="input-gemini-key" placeholder="AI 분석 활성화용 API Key 입력">
+        <small class="help-text">Edge Function이 로컬 환경인 경우 입력된 키를 전달해 연산을 활성화합니다.</small>
+      </div>
+      
+      <button class="btn btn-primary" id="btn-save-config">설정 저장 <i class="fa-solid fa-check"></i></button>
+    </div>
+  </aside>
+
+  <!-- Main Container -->
+  <main class="main-content">
+    
+    <!-- State: No Active Tab / Not News Page -->
+    <div class="state-card" id="state-not-news" style="display: none;">
+      <i class="fa-solid fa-newspaper state-icon"></i>
+      <h3>뉴스 페이지를 탐색해 보세요</h3>
+      <p>네이버 뉴스, 다음 뉴스 또는 뉴스 매체 페이지를 열면 AI가 자동으로 분석을 시작합니다.</p>
+      <button class="btn btn-primary" id="btn-manual-analyze">현재 페이지 분석하기 <i class="fa-solid fa-wand-magic-sparkles"></i></button>
+    </div>
+
+    <!-- State: Loading -->
+    <div class="state-card" id="state-loading" style="display: none;">
+      <div class="pulse-loader">
+        <div class="circle"></div>
+        <div class="circle"></div>
+      </div>
+      <h3>뉴스 기사를 분석하는 중...</h3>
+      <p>AI가 본문 요약, 제목 정화 및 팩트 데이터베이스 매칭을 진행하고 있습니다. (약 2초 소요)</p>
+    </div>
+
+    <!-- State: Active Result -->
+    <div id="state-result" style="display: block;">
+      
+      <!-- Fact Rating Banner -->
+      <section class="result-card rating-card" id="rating-banner">
+        <div class="rating-badge-container">
+          <span class="rating-badge rating-unverified" id="lbl-fact-rating">판단 보류</span>
+        </div>
+        <div class="similarity-info" id="lbl-similarity-container">
+          <i class="fa-solid fa-magnifying-glass-chart"></i> DB 일치율: <strong id="lbl-similarity-score">0%</strong>
+        </div>
+        <p class="explanation-text" id="lbl-explanation">
+          해당 뉴스 기사와 일치하거나 대조되는 팩트체크 기사가 데이터베이스에 등록되어 있지 않습니다.
+        </p>
+        <a href="#" target="_blank" class="btn-source" id="btn-source-link" style="display: none;">
+          공식 검증 출처 보기 <i class="fa-solid fa-arrow-up-right-from-square"></i>
+        </a>
+      </section>
+
+      <!-- Cleansed Title -->
+      <section class="result-card title-cleanser">
+        <h4 class="section-title"><i class="fa-solid fa-wand-magic-sparkles text-accent"></i> AI 정화 제목</h4>
+        <div class="original-box">
+          <span class="tag">원제목</span>
+          <p id="lbl-original-title">뉴스 기사 원제목이 여기에 노출됩니다.</p>
+        </div>
+        <div class="cleansed-box">
+          <span class="tag tag-accent">중립적 치환</span>
+          <p id="lbl-cleansed-title">AI가 순화한 건조하고 객관적인 제목이 표기됩니다.</p>
+          <button class="btn-copy" id="btn-copy-title" aria-label="제목 복사">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- Subjectivity/Sensationalism score -->
+      <section class="result-card score-card">
+        <div class="score-header">
+          <h4 class="section-title"><i class="fa-solid fa-gauge-high"></i> 선동성 / 주관성 지수</h4>
+          <span class="score-val" id="lbl-subjectivity-score">50%</span>
+        </div>
+        <div class="progress-bar-container">
+          <div class="progress-bar" id="bar-subjectivity-progress" style="width: 50%;"></div>
+        </div>
+        <p class="score-desc" id="lbl-subjectivity-desc">제목 및 본문의 감정적 수식어 수치를 분석한 결과 보통 강도의 선동적 표현을 띠고 있습니다.</p>
+      </section>
+
+      <!-- 3-line Summary -->
+      <section class="result-card summary-card">
+        <h4 class="section-title"><i class="fa-solid fa-align-left"></i> 핵심 팩트 3줄 요약</h4>
+        <ul class="summary-list" id="lbl-summary-list">
+          <li>로딩 중이거나 데이터를 분석 중입니다.</li>
+          <li>기사 내용 요약문 첫째 줄입니다.</li>
+          <li>기사 내용 요약문 둘째 줄입니다.</li>
+        </ul>
+      </section>
+
+      <!-- Interactive Timeline -->
+      <section class="result-card timeline-card">
+        <h4 class="section-title"><i class="fa-solid fa-timeline"></i> 사건/정정 보도 타임라인</h4>
+        <div class="timeline-wrapper" id="timeline-container">
+          <!-- Timeline events injected here -->
+        </div>
+      </section>
+
+      <!-- Action Footer -->
+      <section class="footer-actions">
+        <button class="btn btn-secondary" id="btn-goto-dashboard">
+          대시보드에서 토론하기 <i class="fa-solid fa-comments"></i>
+        </button>
+        <button class="btn btn-primary" id="btn-reanalyze">
+          기사 분석 갱신 <i class="fa-solid fa-rotate"></i>
+        </button>
+      </section>
+
+    </div>
+  </main>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

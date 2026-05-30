@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "FactChecker AI - 가짜뉴스 팩트체크",
+  "version": "1.0.0",
+  "description": "AI 기반 실시간 뉴스 제목 순화 및 팩트체크 크라우드 매핑 익스텐션",
+  "permissions": [
+    "sidePanel",
+    "activeTab",
+    "scripting"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "팩트체커 패널 열기"
+  }
+}

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pokémon Goods Shop | 포켓몬 굿즈샵</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="포켓몬 마스터를 위한 특별한 굿즈 샵. 피카츄 인형, 무드등, 악세서리 등 다양한 포켓몬 공식 굿즈를 Supabase 실시간 연동 장바구니로 안전하고 간편하게 만나보세요.">
+  <meta name="keywords" content="포켓몬, 포켓몬스터, 굿즈샵, 포켓몬 굿즈, 피카츄, 장바구니, Supabase">
+  
+  <!-- FontAwesome for Premium Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Google Fonts: Outfit & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  
+  <!-- Custom Styling -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Supabase JS Client library CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- Header Section -->
+  <header class="main-header">
+    <div class="header-container">
+      <a href="#" class="logo">
+        <div class="pokeball-logo">
+          <div class="pokeball-top"></div>
+          <div class="pokeball-center-line">
+            <div class="pokeball-center-button"></div>
+          </div>
+          <div class="pokeball-bottom"></div>
+        </div>
+        <span>PokeGoods<mark class="accent">Shop</mark></span>
+      </a>
+      
+      <nav class="nav-menu">
+        <button class="nav-item active" data-category="all" id="nav-all">전체</button>
+        <button class="nav-item" data-category="봉제인형" id="nav-plush">봉제인형</button>
+        <button class="nav-item" data-category="피규어" id="nav-figure">피규어</button>
+        <button class="nav-item" data-category="생활잡화" id="nav-life">생활잡화</button>
+        <button class="nav-item" data-category="액세서리" id="nav-accessory">액세서리</button>
+      </nav>
+      
+      <div class="header-actions">
+        <button class="btn-cart" id="btn-cart-toggle" aria-label="장바구니 열기">
+          <i class="fa-solid fa-bag-shopping"></i>
+          <span class="cart-badge" id="cart-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section class="hero-section">
+    <div class="hero-bg-overlay"></div>
+    <div class="hero-content">
+      <span class="hero-tag">Gotta Catch 'Em All!</span>
+      <h1>포켓몬 마스터를 위한<br><span class="highlight">공식 굿즈 샵</span></h1>
+      <p>귀여운 봉제인형부터 트렌디한 데스크 테리어 소품까지, 실시간 Supabase 클라우드로 관리되는 최고급 포켓몬 정품 라이프스타일 굿즈를 지금 수집해 보세요!</p>
+      <div class="hero-buttons">
+        <a href="#products-area" class="btn btn-primary" id="btn-explore">굿즈 보러가기 <i class="fa-solid fa-arrow-down"></i></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content Container -->
+  <main class="main-container" id="products-area">
+    <!-- Category & Search Section -->
+    <div class="shop-controls">
+      <h2 class="section-title">최신 컬렉션</h2>
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="product-search" placeholder="원하는 굿즈를 검색해 보세요...">
+      </div>
+    </div>
+
+    <!-- Product Grid & Loading Spinner -->
+    <div class="loading-wrapper" id="products-loader">
+      <div class="spinner">
+        <div class="spinner-ball"></div>
+      </div>
+      <p>도감 데이터를 불러오는 중...</p>
+    </div>
+
+    <div class="products-grid" id="products-grid" style="display: none;">
+      <!-- Product Cards dynamic generation -->
+    </div>
+  </main>
+
+  <!-- Slide-out Cart Drawer -->
+  <div class="cart-drawer-overlay" id="cart-overlay"></div>
+  <aside class="cart-drawer" id="cart-drawer">
+    <div class="cart-drawer-header">
+      <h3><i class="fa-solid fa-bag-shopping"></i> 내 장바구니</h3>
+      <button class="btn-close" id="btn-cart-close" aria-label="장바구니 닫기">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Empty Cart state -->
+    <div class="cart-empty" id="cart-empty" style="display: flex;">
+      <div class="empty-icon-wrapper">
+        <div class="pokeball-empty"></div>
+      </div>
+      <p>장바구니가 텅 비었습니다.</p>
+      <span>마음에 드는 굿즈를 담아 보세요!</span>
+      <button class="btn btn-secondary" id="btn-cart-continue">쇼핑 계속하기</button>
+    </div>
+
+    <!-- Active Cart state -->
+    <div class="cart-active-content" id="cart-active-content" style="display: none;">
+      <div class="cart-items-list" id="cart-items-list">
+        <!-- Cart Items dynamic generation -->
+      </div>
+      
+      <div class="cart-summary">
+        <div class="summary-row">
+          <span>합계 금액</span>
+          <span class="total-price" id="cart-total">0원</span>
+        </div>
+        <div class="summary-info">
+          <i class="fa-solid fa-circle-info"></i>
+          <span>실시간 Supabase DB로 동기화됩니다.</span>
+        </div>
+        <button class="btn btn-primary btn-checkout" id="btn-checkout">주문 시뮬레이션 시작</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Checkout Multi-step Wizard Modal -->
+  <div class="modal-overlay" id="checkout-modal-overlay">
+    <div class="checkout-modal" id="checkout-modal">
+      <button class="btn-modal-close" id="btn-modal-close" aria-label="모달 닫기">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <!-- Wizard Progress Stepper -->
+      <div class="stepper">
+        <div class="step active" data-step="1" id="step-node-1">
+          <div class="step-num">1</div>
+          <span class="step-title">카트 확인</span>
+        </div>
+        <div class="step-line" id="step-line-1"></div>
+        <div class="step" data-step="2" id="step-node-2">
+          <div class="step-num">2</div>
+          <span class="step-title">배송 정보</span>
+        </div>
+        <div class="step-line" id="step-line-2"></div>
+        <div class="step" data-step="3" id="step-node-3">
+          <div class="step-num">3</div>
+          <span class="step-title">모의 결제</span>
+        </div>
+        <div class="step-line" id="step-line-3"></div>
+        <div class="step" data-step="4" id="step-node-4">
+          <div class="step-num">4</div>
+          <span class="step-title">주문 완료</span>
+        </div>
+      </div>
+
+      <!-- Step Content Area -->
+      <div class="step-content-container">
+        
+        <!-- Step 1: Cart Summary -->
+        <div class="step-pane active" id="step-pane-1">
+          <h3 class="pane-title">주문 상품을 최종 확인해 주세요.</h3>
+          <div class="checkout-items-list" id="checkout-items-list">
+            <!-- Checkout Items dynamically generated -->
+          </div>
+          <div class="checkout-billing-card">
+            <div class="billing-row">
+              <span>상품 합계</span>
+              <span id="checkout-goods-price">0원</span>
+            </div>
+            <div class="billing-row">
+              <span>배송비</span>
+              <span id="checkout-shipping-price">3,000원</span>
+            </div>
+            <hr class="billing-divider">
+            <div class="billing-row total">
+              <span>최종 결제 금액</span>
+              <span id="checkout-total-price">0원</span>
+            </div>
+          </div>
+          <div class="pane-actions">
+            <button class="btn btn-secondary btn-prev" disabled>이전</button>
+            <button class="btn btn-primary btn-next" id="btn-step1-next">배송 정보 입력하기 <i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+
+        <!-- Step 2: Shipping Information -->
+        <div class="step-pane" id="step-pane-2">
+          <h3 class="pane-title">어디로 모험의 전리품을 보내드릴까요?</h3>
+          <form class="checkout-form" id="shipping-form" onsubmit="event.preventDefault();">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="shipping-name">받는 분 성함 <span class="required">*</span></label>
+                <input type="text" id="shipping-name" placeholder="지우 (Ash Ketchum)" required>
+              </div>
+              <div class="form-group">
+                <label for="shipping-phone">연락처 <span class="required">*</span></label>
+                <input type="tel" id="shipping-phone" placeholder="010-1234-5678" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="shipping-zip">우편번호 <span class="required">*</span></label>
+              <div class="zip-input-group">
+                <input type="text" id="shipping-zip" placeholder="12345" required>
+                <button type="button" class="btn btn-secondary btn-zip" onclick="alert('모의 배송지 입력이므로 주소를 직접 입력해 주세요!')">주소 찾기</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="shipping-address">기본 주소 <span class="required">*</span></label>
+              <input type="text" id="shipping-address" placeholder="태초마을 오박사 연구소 본관 1층" required>
+            </div>
+            <div class="form-group">
+              <label for="shipping-address-detail">상세 주소</label>
+              <input type="text" id="shipping-address-detail" placeholder="실험실 3번 몬스터볼 보관함 앞">
+            </div>
+            <div class="form-group">
+              <label for="shipping-memo">배송 메모</label>
+              <select id="shipping-memo">
+                <option value="none">배송 메모를 선택하세요.</option>
+                <option value="safe">부재 시 경비실에 맡겨주세요.</option>
+                <option value="contact">배송 전 미리 연락바랍니다.</option>
+                <option value="leave">문 앞에 놓아주세요.</option>
+              </select>
+            </div>
+          </form>
+          <div class="pane-actions">
+            <button class="btn btn-secondary btn-prev" id="btn-step2-prev">이전</button>
+            <button class="btn btn-primary btn-next" id="btn-step2-next">결제수단 선택하기 <i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+
+        <!-- Step 3: Mock Payment -->
+        <div class="step-pane" id="step-pane-3">
+          <h3 class="pane-title">결제 방법을 선택해 주세요.</h3>
+          <div class="payment-selector">
+            <label class="payment-option active" id="pay-card-label">
+              <input type="radio" name="payment-method" value="card" checked>
+              <div class="pay-icon"><i class="fa-solid fa-credit-card"></i></div>
+              <div class="pay-label">
+                <strong>신용/체크카드</strong>
+                <span>비씨/국민/신한 등 모의 승인</span>
+              </div>
+            </label>
+            <label class="payment-option" id="pay-kakao-label">
+              <input type="radio" name="payment-method" value="kakao">
+              <div class="pay-icon"><i class="fa-solid fa-comment-dots"></i></div>
+              <div class="pay-label">
+                <strong>포켓페이 (PokePay)</strong>
+                <span>몬스터볼 머니 결제</span>
+              </div>
+            </label>
+            <label class="payment-option" id="pay-bank-label">
+              <input type="radio" name="payment-method" value="bank">
+              <div class="pay-icon"><i class="fa-solid fa-building-columns"></i></div>
+              <div class="pay-label">
+                <strong>무통장 입금</strong>
+                <span>오박사 은행 계좌 입금</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="payment-info-box">
+            <p id="payment-desc-text"><i class="fa-solid fa-lock"></i> 테스트 결제 모드입니다. 실제로 비용이 발생하지 않는 데모 시뮬레이션입니다.</p>
+          </div>
+
+          <div class="pane-actions">
+            <button class="btn btn-secondary btn-prev" id="btn-step3-prev">이전</button>
+            <button class="btn btn-accent btn-next" id="btn-step3-pay">최종 결제 완료하기 <i class="fa-solid fa-wallet"></i></button>
+          </div>
+        </div>
+
+        <!-- Step 4: Order Success -->
+        <div class="step-pane success" id="step-pane-4">
+          <div class="success-icon-container">
+            <div class="success-pokeball"></div>
+          </div>
+          <h2>주문이 완료되었습니다!</h2>
+          <p>모험의 전리품이 곧 여러분께 도착할 예정입니다.</p>
+          <div class="order-receipt">
+            <div class="receipt-row">
+              <span>주문 번호</span>
+              <strong id="receipt-order-no">POKE-20260530-891A</strong>
+            </div>
+            <div class="receipt-row">
+              <span>받는 분</span>
+              <span id="receipt-name">지우님</span>
+            </div>
+            <div class="receipt-row">
+              <span>배송지</span>
+              <span id="receipt-address">태초마을 오박사 연구소</span>
+            </div>
+            <div class="receipt-row total">
+              <span>총 결제금액</span>
+              <strong id="receipt-total-price">15,000원</strong>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="btn-success-close">메인 화면으로 이동</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification System -->
+  <div class="toast-container" id="toast-container">
+    <!-- Toasts are dynamically added here -->
+  </div>
+
+  <!-- Main JavaScript File -->
+  <script src="app.js"></script>
+</body>
+</html>
